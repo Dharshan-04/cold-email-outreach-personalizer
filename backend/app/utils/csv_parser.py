@@ -49,3 +49,11 @@ def parse_batch_csv(filename: str, content: bytes) -> pd.DataFrame:
 def row_to_profile(row: pd.Series) -> dict[str, str]:
     cleaned = row.where(pd.notna(row), "")
     return {str(key): str(value).strip() for key, value in cleaned.items()}
+
+
+def prospect_key(data: dict[str, str]) -> tuple[str, ...]:
+    """Identify repeated prospects within one upload."""
+    email = data.get("email", "").strip().casefold()
+    if email:
+        return ("email", email)
+    return ("profile", *(data.get(field, "").strip().casefold() for field in ("name", "company", "role")))

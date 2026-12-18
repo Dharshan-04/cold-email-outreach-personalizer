@@ -16,7 +16,7 @@ from backend.app.repositories.batch_repository import BatchRepository
 from backend.app.repositories.email_repository import EmailRepository
 from backend.app.repositories.prospect_repository import ProspectRepository
 from backend.app.schemas.batch import BatchOptions, BatchResponse, BatchRowResult
-from backend.app.utils.csv_parser import parse_batch_csv, preview_batch_csv, row_to_profile
+from backend.app.utils.csv_parser import parse_batch_csv, preview_batch_csv, prospect_key, row_to_profile
 from backend.app.utils.exporter import emails_to_csv
 from backend.app.workflows.single_generation import generate_and_save
 from modules.ai_generator import AIProviderError
@@ -72,9 +72,16 @@ def process_batch(
     batch_id = batches.create_job(len(frame))
     results: list[BatchRowResult] = []
     successes = 0
+    seen: set[tuple[str, ...]] = set()
 
     for row_number, (_, row) in enumerate(frame.iterrows(), start=2):
         data = row_to_profile(row)
+        key = prospect_key(data)
+        if key in seen:
+            batches.create_item(batch_id=batch_id, row_number=row_number, status="failed", error_code="DUPLICATE_ROW")
+            results.append(BatchRowResult(row_number=row_number, status="failed", error_code="DUPLICATE_ROW"))
+            continue
+        seen.add(key)
         try:
             profile = parse_profile(data)
             prospect_data = {
