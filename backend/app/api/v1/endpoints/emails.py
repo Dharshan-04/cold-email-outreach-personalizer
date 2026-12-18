@@ -50,6 +50,8 @@ def update_email(
     database: Annotated[SupabaseDataApi, Depends(get_database)],
 ) -> dict[str, object]:
     values = request.model_dump(exclude_none=True)
+    if "email_body" in values:
+        values["body"] = values.pop("email_body")
     if not values:
         raise HTTPException(status_code=422, detail="Provide at least one field to update.")
     row = EmailRepository(database, user.id).update(email_id, values)

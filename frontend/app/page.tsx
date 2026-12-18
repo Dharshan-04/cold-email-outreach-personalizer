@@ -2,13 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { AuthPanel } from "./auth-panel";
-
-type GeneratedEmail = {
-  subject: string;
-  email_body: string;
-  follow_up: string;
-  provider_metadata: { provider: string; model: string };
-};
+import { DraftEditor, type Draft } from "./draft-editor";
 
 export default function Home() {
   const [profileText, setProfileText] = useState("");
@@ -16,7 +10,7 @@ export default function Home() {
   const [provider, setProvider] = useState("groq");
   const [tone, setTone] = useState("Professional");
   const [goal, setGoal] = useState("Start a conversation");
-  const [result, setResult] = useState<GeneratedEmail | null>(null);
+  const [result, setResult] = useState<Draft | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -91,12 +85,7 @@ export default function Home() {
             <button className="primary" disabled={loading} type="submit">{loading ? "Generating..." : "Generate outreach"}</button>
           </form>
           <article className="panel result" aria-live="polite">
-            {!result ? <div className="empty"><span>Draft preview</span><p>Your generated subject, email and follow-up will appear here.</p></div> : <>
-              <p className="provider">Model: {result.provider_metadata.provider} / {result.provider_metadata.model}</p>
-              <label>Subject<input value={result.subject} onChange={(event) => setResult({ ...result, subject: event.target.value })} /></label>
-              <label>Email<textarea className="email" value={result.email_body} onChange={(event) => setResult({ ...result, email_body: event.target.value })} /></label>
-              <label>Follow-up<textarea value={result.follow_up} onChange={(event) => setResult({ ...result, follow_up: event.target.value })} /></label>
-            </>}
+            {!result ? <div className="empty"><span>Draft preview</span><p>Your generated subject, email and follow-up will appear here.</p></div> : <DraftEditor draft={result} onChange={setResult} />}
           </article>
         </div>
       </section>
