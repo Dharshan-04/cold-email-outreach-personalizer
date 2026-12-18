@@ -1,5 +1,6 @@
 from backend.app.core.exceptions import DependencyUnavailableError
 from backend.app.providers.ai.factory import get_provider
+from backend.app.providers.ai.retry import generate_with_retry
 from backend.app.schemas.email import GeneratedEmail
 from config.settings import Settings
 from modules.ai_generator import AIConfigurationError, AIProviderError, _extract_json
@@ -21,7 +22,9 @@ def generate_draft(
     prompt = build_prompt(profile, tone, goal, sender_context)
     adapter = get_provider(provider_id)
     try:
-        payload = _extract_json(adapter.generate_text(settings, prompt))
+        payload = _extract_json(
+            generate_with_retry(lambda: adapter.generate_text(settings, prompt))
+        )
     except AIConfigurationError as exc:
         raise DependencyUnavailableError(str(exc)) from exc
     except AIProviderError:
