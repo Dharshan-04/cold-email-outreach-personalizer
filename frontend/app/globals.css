@@ -34,4 +34,6 @@ textarea { min-height:110px; resize:vertical; }
 .signout { position:fixed; bottom:16px; left:20px; color:#697586; cursor:pointer; }
 .actions { display:flex; gap:10px; flex-wrap:wrap; }
 .actions button { border:1px solid var(--line); border-radius:8px; padding:8px 12px; cursor:pointer; }
+.secondary { border:1px solid var(--line); border-radius:8px; padding:9px 12px; cursor:pointer; }
+.comparison { white-space:pre-wrap; font:inherit; }
 @media (max-width:900px) { .shell{grid-template-columns:1fr}.sidebar{display:flex;align-items:center;gap:18px}.brand{margin:0}.sidebar nav{display:flex}.grid{grid-template-columns:1fr}.workspace{padding:24px 16px}.nav-item:disabled{display:none} }
