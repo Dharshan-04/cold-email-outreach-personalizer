@@ -7,6 +7,10 @@ from collections.abc import Callable
 from modules.ai_generator import AIProviderError
 
 
+def is_transient(error: AIProviderError) -> bool:
+    return getattr(error.__cause__, "status_code", None) in {429, 500, 502, 503, 504}
+
+
 def generate_with_retry(operation: Callable[[], str], attempts: int = 3) -> str:
     """Retry transient upstream errors without changing providers."""
     if attempts < 1:
@@ -16,8 +20,7 @@ def generate_with_retry(operation: Callable[[], str], attempts: int = 3) -> str:
             return operation()
         except AIProviderError as exc:
             cause = exc.__cause__
-            status = getattr(cause, "status_code", None)
-            if status not in {429, 500, 502, 503, 504} or attempt + 1 == attempts:
+            if not is_transient(exc) or attempt + 1 == attempts:
                 raise
             response = getattr(cause, "response", None)
             headers = getattr(response, "headers", {}) or {}

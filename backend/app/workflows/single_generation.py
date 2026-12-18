@@ -14,6 +14,7 @@ def generate_and_save(
     settings: Settings,
     repository: EmailRepository,
     prospect_id: str | None = None,
+    fallback_provider_id: str | None = None,
 ) -> GeneratedEmail:
     draft = generate_draft(
         profile_text=profile_text,
@@ -22,11 +23,12 @@ def generate_and_save(
         goal=goal,
         provider_id=provider_id,
         settings=settings,
+        fallback_provider_id=fallback_provider_id,
     )
     saved = repository.create(
         {
             "prospect_id": prospect_id,
-            "provider": provider_id,
+            "provider": draft.provider_metadata["provider"],
             "model": draft.provider_metadata["model"],
             "subject": draft.subject,
             "body": draft.email_body,
