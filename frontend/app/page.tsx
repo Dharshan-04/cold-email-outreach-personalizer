@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { AuthPanel } from "./auth-panel";
 import { DraftEditor, type Draft } from "./draft-editor";
 
@@ -53,9 +54,8 @@ export default function Home() {
         <div className="brand">COP</div>
         <nav aria-label="Primary navigation">
           <button className="nav-item active">Generate</button>
-          <a className="nav-item" href="/bulk">Bulk</a>
-          <button className="nav-item" disabled>Rewrite</button>
-          <button className="nav-item" disabled>Quality</button>
+          <Link className="nav-item" href="/bulk">Bulk</Link>
+          <Link className="nav-item" href="/history">History</Link>
         </nav>
       </aside>
       <section className="workspace">
