@@ -56,6 +56,7 @@ export default function Home() {
           <button className="nav-item active">Generate</button>
           <Link className="nav-item" href="/bulk">Bulk</Link>
           <Link className="nav-item" href="/history">History</Link>
+          <Link className="nav-item" href="/settings">Settings</Link>
         </nav>
       </aside>
       <section className="workspace">
