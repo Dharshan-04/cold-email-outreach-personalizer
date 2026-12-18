@@ -1,70 +1,66 @@
 # Cold Outreach Personaliser
 
-An AI-assisted cold-outreach drafting platform that accepts prospect and sender context, then generates editable subject lines, email bodies and follow-up messages.
+An AI-assisted workspace for drafting and reviewing business outreach from supplied prospect information. It generates drafts and does not send email.
 
-## Implementation status
+## Features
 
-Implemented:
-- Streamlit prototype with individual, CSV, rewrite and lightweight quality workflows.
-- Provider migration for OpenAI, Mistral, Groq and Gemini.
-- FastAPI health, provider catalog and generation endpoints.
-- Next.js MVP workspace for generation and provider selection.
-- Python tests for parsing, prompt construction, validation and FastAPI health.
+- Supabase password and Google sign-in
+- Individual drafts using OpenAI, Mistral, Groq or Gemini
+- Editable subjects, messages and follow-ups with evidence and missing information
+- Saved history, revision comparison, quality checks and text export
+- CSV preview, column mapping, duplicate detection and batch export
+- Per-user brand settings and optional use during generation
 
-Not yet implemented:
-- Supabase Auth/PostgreSQL and RLS.
-- Durable batch jobs and persistence.
-- Frontend authentication and protected routes.
-- Rewrite and quality API endpoints.
-- Production deployment configuration.
+## Local setup
 
-## Run locally
-
-Prerequisites:
-- Python 3.11+
-- Node.js LTS
+Install Python 3.12 and Node.js 22. From the repository root, create a virtual environment and install dependencies.
 
 ```powershell
-cd "D:\cold email project\cold-outreach-personaliser"
-
-# Backend
-.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
-
-# Streamlit prototype (second terminal)
-.\.venv\Scripts\python.exe -m streamlit run app.py
-
-# Next.js frontend (third terminal)
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
 cd frontend
-$env:Path='C:\Program Files\nodejs;' + $env:Path
-npm.cmd run dev -- --hostname 127.0.0.1 --port 3000
+npm ci
 ```
 
-## Environment
+Set at least one provider API key in the root `.env`. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` there too. Apply the SQL migrations in `supabase/migrations` to your Supabase project. Enable the email provider and, if desired, Google OAuth in Supabase. Configure the site URL and allow the frontend callback URL ending in `/auth/callback`.
 
-Copy `.env.example` to `.env` and configure at least one approved provider:
+Create `frontend/.env.local` with the following public configuration and backend address.
 
-- `OPENAI_API_KEY`
-- `MISTRAL_API_KEY`
-- `GROQ_API_KEY`
-- `GEMINI_API_KEY`
-- `AI_PROVIDER`: `openai`, `mistral`, `groq`, or `gemini`
+```text
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+BACKEND_URL=http://localhost:8000
+```
 
-Model overrides are available with `OPENAI_MODEL`, `MISTRAL_MODEL`, `GROQ_MODEL`, and `GEMINI_MODEL`.
+Start the backend from the repository root and the frontend from its directory in separate terminals.
 
-Claude/Anthropic is not part of this project.
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --port 8000
+```
 
-## Testing
+```powershell
+cd frontend
+npm run dev
+```
+
+Open `http://localhost:3000`. Provider selection uses the configured server keys and models. A selected provider must be configured before generation.
+
+## Verification
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
-```
-
-```powershell
 cd frontend
-npm.cmd run build
-npm.cmd run lint
+npm run lint
+npm run build
 ```
 
-## Security
+GitHub Actions runs the Python tests, frontend lint and production build. Live provider and Supabase checks require your own configured test project.
 
-Live-looking provider credentials must be considered exposed. They have been removed from the local `.env`, but rotate the original provider keys at their provider consoles. Never commit `.env`, private CSV files, or generated exports.
+## Deployment
+
+Deploy the frontend to Vercel and the FastAPI service to Render using the same environment variables. Set `BACKEND_URL` to the HTTPS backend address, configure the frontend origin in backend `CORS_ORIGINS`, and update Supabase redirect URLs. Apply migrations before enabling user traffic.
+
+## Limits and security
+
+CSV processing currently runs in the request and is limited to 50 rows and 1 MB. A server restart can interrupt processing. Supabase row policies and the verified user token restrict access to user data. Keep provider keys and database credentials on the server and never commit `.env` or private prospect files. Rotate any credentials previously exposed.
