@@ -3,11 +3,10 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { AuthPanel } from "../auth-panel";
+import { mappedCsv, prospectFields as fields } from "@/lib/csv-mapping";
 
 type Preview = { columns: string[]; rows: Record<string, string>[] };
 type Batch = { batch_id: string; succeeded: number; failed: number; results: { row_number: number; status: string; error_code?: string }[] };
-const fields = ["name", "company", "role", "email", "industry", "profile"];
-const quote = (value: string) => `"${value.replaceAll('"', '""')}"`;
 
 export default function BulkPage() {
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -35,7 +34,7 @@ export default function BulkPage() {
     if (!["name", "company", "role"].every(field => mapping[field])) { setStatus("Map name, company and role first."); return; }
     setBusy(true); setStatus(""); setBatch(null);
     try {
-      const csv = [fields.join(","), ...preview.rows.map(row => fields.map(field => quote(row[mapping[field]] || "")).join(","))].join("\n");
+      const csv = mappedCsv(preview.rows, mapping);
       const form = new FormData();
       form.set("file", new Blob([csv], { type: "text/csv" }), "mapped.csv");
       form.set("provider", provider); form.set("sender_context", sender);
