@@ -14,6 +14,9 @@ export type Draft = {
 
 export function DraftEditor({ draft, onChange }: { draft: Draft; onChange: (draft: Draft) => void }) {
   const [status, setStatus] = useState("");
+  const [instruction, setInstruction] = useState("Make it clearer and more natural.");
+  const [busy, setBusy] = useState(false);
+  const [original, setOriginal] = useState<Draft | null>(null);
   const text = () => `${draft.subject}\n\n${draft.email_body}\n\nFollow-up\n${draft.follow_up}`;
   async function save() {
     if (!draft.id) return;
@@ -38,6 +41,27 @@ export function DraftEditor({ draft, onChange }: { draft: Draft; onChange: (draf
     link.click();
     URL.revokeObjectURL(url);
   }
+  async function rewrite() {
+    if (!draft.id) return;
+    setBusy(true);
+    try {
+      const saved = await fetch(`/api/workspace/emails/${draft.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject: draft.subject, email_body: draft.email_body, follow_up: draft.follow_up }),
+      });
+      if (!saved.ok) throw new Error("Could not save the original draft.");
+      const response = await fetch(`/api/workspace/emails/${draft.id}/rewrite`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ instruction, provider: draft.provider_metadata.provider }),
+      });
+      if (!response.ok) throw new Error("Rewrite failed. Your original is saved.");
+      const revision: Draft = await response.json();
+      setOriginal(draft);
+      onChange(revision);
+      setStatus("Revision created. The original remains in history.");
+    } catch (error) { setStatus(error instanceof Error ? error.message : "Rewrite failed."); }
+    finally { setBusy(false); }
+  }
   return <>
     <p className="provider">Model: {draft.provider_metadata.provider} / {draft.provider_metadata.model}</p>
     <label>Subject<input value={draft.subject} onChange={event => onChange({ ...draft, subject: event.target.value })} /></label>
@@ -48,6 +72,9 @@ export function DraftEditor({ draft, onChange }: { draft: Draft; onChange: (draf
       <button onClick={copy}>Copy</button><button onClick={download}>Download</button>
     </div>
     {status && <p role="status">{status}</p>}
+    <label>Rewrite instruction<input value={instruction} maxLength={1000} onChange={event => setInstruction(event.target.value)} /></label>
+    <button className="secondary" disabled={!draft.id || busy} onClick={rewrite}>{busy ? "Rewriting…" : "Create revision"}</button>
+    {original && <details><summary>Compare original</summary><p>{original.subject}</p><pre className="comparison">{original.email_body}</pre><button onClick={() => { onChange(original); setOriginal(null); }}>Restore original</button></details>}
     {!!draft.personalisation_points?.length && <section><h2>Profile evidence</h2><ul>{draft.personalisation_points.map((point, index) => <li key={index}>{point}</li>)}</ul></section>}
     {!!draft.assumptions_or_missing_information?.length && <section><h2>Missing information</h2><ul>{draft.assumptions_or_missing_information.map((point, index) => <li key={index}>{point}</li>)}</ul></section>}
   </>;
