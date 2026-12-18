@@ -44,12 +44,12 @@ export default function BulkPage() {
     } catch (error) { setStatus(error instanceof Error ? error.message : "Batch failed."); }
     finally { setBusy(false); }
   }
-  async function exportBatch() {
+  async function exportBatch(failures = false) {
     if (!batch) return;
-    const response = await fetch(`/api/workspace/batches/${batch.batch_id}/export`);
+    const response = await fetch(`/api/workspace/batches/${batch.batch_id}/${failures ? "failures" : "export"}`);
     if (!response.ok) { setStatus("Export failed."); return; }
     const url = URL.createObjectURL(await response.blob());
-    const link = document.createElement("a"); link.href = url; link.download = "outreach-batch.csv"; link.click(); URL.revokeObjectURL(url);
+    const link = document.createElement("a"); link.href = url; link.download = failures ? "batch-failures.csv" : "outreach-batch.csv"; link.click(); URL.revokeObjectURL(url);
   }
   return <AuthPanel><main className="shell"><aside className="sidebar"><div className="brand">COP</div><nav><Link className="nav-item" href="/">Generate</Link><Link className="nav-item active" href="/bulk">Bulk</Link></nav></aside>
     <section className="workspace"><header><p className="eyebrow">Workspace</p><h1>Bulk outreach</h1></header>
@@ -61,6 +61,6 @@ export default function BulkPage() {
           <label>Sender context<textarea value={sender} onChange={event => setSender(event.target.value)} /></label>
           <button className="primary" disabled={busy}>{busy ? "Processing…" : "Generate batch"}</button></>}
         {status && <p role="status">{status}</p>}
-        {batch && <section><h2>{batch.succeeded} succeeded, {batch.failed} failed</h2><ul>{batch.results.map(row => <li key={row.row_number}>Row {row.row_number} · {row.status} {row.error_code}</li>)}</ul><button type="button" onClick={exportBatch}>Export drafts</button></section>}
+        {batch && <section><h2>{batch.succeeded} succeeded, {batch.failed} failed</h2><ul>{batch.results.map(row => <li key={row.row_number}>Row {row.row_number} · {row.status} {row.error_code}</li>)}</ul><button type="button" onClick={() => exportBatch()}>Export drafts</button>{batch.failed > 0 && <button type="button" onClick={() => exportBatch(true)}>Export failures</button>}</section>}
       </form></section></main></AuthPanel>;
 }

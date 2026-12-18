@@ -18,3 +18,14 @@ def emails_to_csv(rows: list[dict[str, Any]]) -> str:
     for row in rows:
         writer.writerow({key: _safe_cell(row.get(key)) for key in columns})
     return output.getvalue()
+
+
+def failed_rows_to_csv(rows: list[dict[str, Any]]) -> str:
+    output = StringIO(newline="")
+    columns = ("row_number", "error_code")
+    writer = csv.DictWriter(output, fieldnames=columns, extrasaction="ignore")
+    writer.writeheader()
+    for row in rows:
+        if row.get("status") == "failed":
+            writer.writerow({key: _safe_cell(row.get(key)) for key in columns})
+    return output.getvalue()
