@@ -96,7 +96,7 @@ def generate_with_openai(settings: Settings, prompt: str) -> str:
     except AIConfigurationError:
         raise
     except Exception as exc:
-        raise AIProviderError(f"OpenAI request failed: {exc}") from exc
+        raise AIProviderError("OpenAI request failed.") from exc
 
 
 def generate_with_mistral(settings: Settings, prompt: str) -> str:
@@ -123,7 +123,7 @@ def generate_with_mistral(settings: Settings, prompt: str) -> str:
     except AIConfigurationError:
         raise
     except Exception as exc:
-        raise AIProviderError(f"Mistral request failed: {exc}") from exc
+        raise AIProviderError("Mistral request failed.") from exc
 
 
 def generate_with_groq(settings: Settings, prompt: str) -> str:
@@ -153,7 +153,7 @@ def generate_with_groq(settings: Settings, prompt: str) -> str:
     except AIConfigurationError:
         raise
     except Exception as exc:
-        raise AIProviderError(f"Groq request failed: {exc}") from exc
+        raise AIProviderError("Groq request failed.") from exc
 
 
 def generate_with_gemini(settings: Settings, prompt: str) -> str:
@@ -180,7 +180,7 @@ def generate_with_gemini(settings: Settings, prompt: str) -> str:
     except AIConfigurationError:
         raise
     except Exception as exc:
-        raise AIProviderError(f"Gemini request failed: {exc}") from exc
+        raise AIProviderError("Gemini request failed.") from exc
 
 
 def generate_text(settings: Settings, prompt: str) -> str:
