@@ -20,3 +20,18 @@ def test_extract_json_accepts_structured_response():
 def test_extract_json_rejects_malformed_response():
     with pytest.raises(AIProviderError, match="malformed"):
         _extract_json("not json")
+
+
+def test_extract_json_preserves_evidence():
+    parsed = _extract_json(
+        '{"subject":"Hello","email_body":"Draft","follow_up":"Follow up",'
+        '"personalisation_points":["Works at Acme"],'
+        '"assumptions_or_missing_information":["Role unknown"]}'
+    )
+    assert parsed["personalisation_points"] == ["Works at Acme"]
+    assert parsed["assumptions_or_missing_information"] == ["Role unknown"]
+
+
+def test_extract_json_rejects_null_fields():
+    with pytest.raises(AIProviderError, match="invalid email field"):
+        _extract_json('{"subject":null,"email_body":"Draft","follow_up":"Later"}')

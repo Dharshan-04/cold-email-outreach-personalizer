@@ -16,7 +16,7 @@ class AIProviderError(RuntimeError):
     """Raised when a provider request fails."""
 
 
-def _extract_json(text: str) -> dict[str, str]:
+def _extract_json(text: str) -> dict[str, Any]:
     """Extract and validate the supported JSON response shape."""
 
     candidate = text.strip()
@@ -48,11 +48,18 @@ def _extract_json(text: str) -> dict[str, str]:
             f"The AI response is missing: {', '.join(sorted(missing))}"
         )
 
-    return {
-        key: str(parsed[key]).strip()
-        for key in ("subject", "email_body", "follow_up")
-        if str(parsed[key]).strip()
-    }
+    result: dict[str, Any] = {}
+    for key in ("subject", "email_body", "follow_up"):
+        value = parsed[key]
+        if not isinstance(value, str) or not value.strip():
+            raise AIProviderError("The AI returned an invalid email field.")
+        result[key] = value.strip()
+    for key in ("personalisation_points", "assumptions_or_missing_information"):
+        value = parsed.get(key, [])
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise AIProviderError("The AI returned invalid evidence.")
+        result[key] = [v.strip() for v in value if v.strip()]
+    return result
 
 
 def _provider_order(settings: Settings) -> list[str]:
