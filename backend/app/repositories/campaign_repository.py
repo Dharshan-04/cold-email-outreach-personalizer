@@ -29,3 +29,14 @@ class CampaignRepository:
                 "order": "created_at.desc",
             },
         )
+
+    def get(self, campaign_id: str) -> dict[str, Any] | None:
+        rows = self._data_api.request("GET", "campaigns", params={
+            "select": "*", "id": f"eq.{campaign_id}", "user_id": f"eq.{self._user_id}", "limit": "1",
+        })
+        return rows[0] if rows else None
+
+    def delete(self, campaign_id: str) -> bool:
+        return bool(self._data_api.request("DELETE", "campaigns", params={
+            "id": f"eq.{campaign_id}", "user_id": f"eq.{self._user_id}",
+        }))

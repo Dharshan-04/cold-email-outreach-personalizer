@@ -31,3 +31,13 @@ def list_campaigns(
     database: Annotated[SupabaseDataApi, Depends(get_database)],
 ) -> dict[str, object]:
     return {"items": CampaignRepository(database, user.id).list()}
+
+
+@router.delete("/{campaign_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_campaign(
+    campaign_id: str,
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    database: Annotated[SupabaseDataApi, Depends(get_database)],
+) -> None:
+    if not CampaignRepository(database, user.id).delete(campaign_id):
+        raise HTTPException(status_code=404, detail="Campaign not found.")

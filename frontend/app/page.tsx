@@ -1,11 +1,15 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { AuthPanel } from "./auth-panel";
 import { DraftEditor, type Draft } from "./draft-editor";
 
 export default function Home() {
+  return <AuthPanel><GenerationWorkspace /></AuthPanel>;
+}
+
+function GenerationWorkspace() {
   const [profileText, setProfileText] = useState("");
   const [senderContext, setSenderContext] = useState("");
   const [provider, setProvider] = useState("groq");
@@ -13,6 +17,12 @@ export default function Home() {
   const [tone, setTone] = useState("Professional");
   const [goal, setGoal] = useState("Start a conversation");
   const [useBrand, setUseBrand] = useState(false);
+  const [campaigns, setCampaigns] = useState<{ id: string; name: string; goal: string; tone: string; sender_context: string }[]>([]);
+  const [campaignId, setCampaignId] = useState("");
+  useEffect(() => {
+    fetch("/api/workspace/campaigns").then(response => response.ok ? response.json() : null)
+      .then(data => { if (data) setCampaigns(data.items); }).catch(() => {});
+  }, []);
   const [result, setResult] = useState<Draft | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -34,6 +44,7 @@ export default function Home() {
             sender_context: senderContext,
             provider,
             fallback_provider: fallback && fallback !== provider ? fallback : null,
+            campaign_id: campaignId || null,
             tone,
             goal,
             use_brand_voice: useBrand,
@@ -53,7 +64,7 @@ export default function Home() {
   }
 
   return (
-    <AuthPanel><main className="shell">
+    <main className="shell">
       <aside className="sidebar">
         <div className="brand">COP</div>
         <nav aria-label="Primary navigation">
@@ -61,6 +72,7 @@ export default function Home() {
           <Link className="nav-item" href="/bulk">Bulk</Link>
           <Link className="nav-item" href="/history">History</Link>
           <Link className="nav-item" href="/settings">Settings</Link>
+          <Link className="nav-item" href="/campaigns">Campaigns</Link>
         </nav>
       </aside>
       <section className="workspace">
@@ -70,6 +82,11 @@ export default function Home() {
         </header>
         <div className="grid">
           <form className="panel" onSubmit={generate}>
+            <label>Campaign<select value={campaignId} onChange={event => {
+              const id = event.target.value; setCampaignId(id);
+              const campaign = campaigns.find(item => item.id === id);
+              if (campaign) { setGoal(campaign.goal); setTone(campaign.tone); setSenderContext(campaign.sender_context); }
+            }}><option value="">No campaign</option>{campaigns.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label>
               Prospect profile
               <textarea value={profileText} onChange={(event) => setProfileText(event.target.value)} minLength={10} maxLength={20000} required />
@@ -97,6 +114,6 @@ export default function Home() {
           </article>
         </div>
       </section>
-    </main></AuthPanel>
+    </main>
   );
 }
