@@ -1,0 +1,54 @@
+"use client";
+
+import { useState } from "react";
+
+export type Draft = {
+  id?: string;
+  subject: string;
+  email_body: string;
+  follow_up: string;
+  personalisation_points?: string[];
+  assumptions_or_missing_information?: string[];
+  provider_metadata: { provider: string; model: string };
+};
+
+export function DraftEditor({ draft, onChange }: { draft: Draft; onChange: (draft: Draft) => void }) {
+  const [status, setStatus] = useState("");
+  const text = () => `${draft.subject}\n\n${draft.email_body}\n\nFollow-up\n${draft.follow_up}`;
+  async function save() {
+    if (!draft.id) return;
+    try {
+      const response = await fetch(`/api/workspace/emails/${draft.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject: draft.subject, email_body: draft.email_body, follow_up: draft.follow_up }),
+      });
+      if (!response.ok) throw new Error("Save failed. Your edits remain here.");
+      setStatus("Saved.");
+    } catch (error) { setStatus(error instanceof Error ? error.message : "Save failed."); }
+  }
+  async function copy() {
+    try { await navigator.clipboard.writeText(text()); setStatus("Copied."); }
+    catch { setStatus("Clipboard unavailable."); }
+  }
+  function download() {
+    const url = URL.createObjectURL(new Blob([text()], { type: "text/plain;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "outreach-draft.txt";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+  return <>
+    <p className="provider">Model: {draft.provider_metadata.provider} / {draft.provider_metadata.model}</p>
+    <label>Subject<input value={draft.subject} onChange={event => onChange({ ...draft, subject: event.target.value })} /></label>
+    <label>Email<textarea className="email" value={draft.email_body} onChange={event => onChange({ ...draft, email_body: event.target.value })} /></label>
+    <label>Follow-up<textarea value={draft.follow_up} onChange={event => onChange({ ...draft, follow_up: event.target.value })} /></label>
+    <div className="actions">
+      <button disabled={!draft.id} onClick={save}>Save edits</button>
+      <button onClick={copy}>Copy</button><button onClick={download}>Download</button>
+    </div>
+    {status && <p role="status">{status}</p>}
+    {!!draft.personalisation_points?.length && <section><h2>Profile evidence</h2><ul>{draft.personalisation_points.map((point, index) => <li key={index}>{point}</li>)}</ul></section>}
+    {!!draft.assumptions_or_missing_information?.length && <section><h2>Missing information</h2><ul>{draft.assumptions_or_missing_information.map((point, index) => <li key={index}>{point}</li>)}</ul></section>}
+  </>;
+}

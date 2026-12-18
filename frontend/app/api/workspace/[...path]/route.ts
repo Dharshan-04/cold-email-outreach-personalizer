@@ -38,4 +38,4 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
   }
 }
 
-export { forward as GET, forward as POST, forward as PATCH, forward as DELETE };
+export { forward as GET, forward as POST, forward as PATCH, forward as PUT, forward as DELETE };
