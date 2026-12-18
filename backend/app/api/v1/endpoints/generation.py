@@ -53,6 +53,7 @@ def generate_email_endpoint(
             repository=repository,
             fallback_provider_id=request.fallback_provider,
             campaign_id=str(request.campaign_id) if request.campaign_id else None,
+            preserve_on_save_failure=True,
         )
     except DependencyUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc

@@ -110,7 +110,7 @@ function GenerationWorkspace() {
             <button className="primary" disabled={loading} type="submit">{loading ? "Generating..." : "Generate outreach"}</button>
           </form>
           <article className="panel result" aria-live="polite">
-            {!result ? <div className="empty"><span>Draft preview</span><p>Your generated subject, email and follow-up will appear here.</p></div> : <DraftEditor draft={result} onChange={setResult} />}
+            {!result ? <div className="empty"><span>Draft preview</span><p>Your generated subject, email and follow-up will appear here.</p></div> : <DraftEditor draft={result} onChange={setResult} campaignId={campaignId} />}
           </article>
         </div>
       </section>
