@@ -36,6 +36,16 @@ export function AuthPanel({ children }: { children: React.ReactNode }) {
       setMessage(error instanceof Error ? error.message : "Authentication failed.");
     } finally { setBusy(false); }
   }
+  async function signInWithGoogle() {
+    setBusy(true);
+    try {
+      const { error } = await browserClient().auth.signInWithOAuth({
+        provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (error) setMessage(error.message);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Sign in failed."); }
+    finally { setBusy(false); }
+  }
   if (!ready) return <p>Loading session…</p>;
   if (signedIn) return <>{children}<button className="signout" onClick={() => browserClient().auth.signOut()}>Sign out</button></>;
   return <main className="auth-page"><form className="panel" onSubmit={event => authenticate(event, false)}>
@@ -45,5 +55,6 @@ export function AuthPanel({ children }: { children: React.ReactNode }) {
     {message && <p role="status">{message}</p>}
     <button className="primary" disabled={busy}>Sign in</button>
     <button type="button" disabled={busy} onClick={event => authenticate(event, true)}>Create account</button>
+    <button type="button" disabled={busy} onClick={signInWithGoogle}>Continue with Google</button>
   </form></main>;
 }
