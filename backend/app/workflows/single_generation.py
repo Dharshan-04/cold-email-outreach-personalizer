@@ -15,6 +15,7 @@ def generate_and_save(
     repository: EmailRepository,
     prospect_id: str | None = None,
     fallback_provider_id: str | None = None,
+    campaign_id: str | None = None,
 ) -> GeneratedEmail:
     draft = generate_draft(
         profile_text=profile_text,
@@ -28,6 +29,7 @@ def generate_and_save(
     saved = repository.create(
         {
             "prospect_id": prospect_id,
+            "campaign_id": campaign_id,
             "provider": draft.provider_metadata["provider"],
             "model": draft.provider_metadata["model"],
             "subject": draft.subject,

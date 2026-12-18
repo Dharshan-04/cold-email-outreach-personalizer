@@ -1,4 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field
+from uuid import UUID
 
 
 class GenerationRequest(BaseModel):
@@ -11,3 +12,4 @@ class GenerationRequest(BaseModel):
     sender_context: str = Field(default="", max_length=10_000)
     use_brand_voice: bool = False
     fallback_provider: str | None = Field(default=None, pattern=r"^(openai|mistral|groq|gemini)$")
+    campaign_id: UUID | None = None
