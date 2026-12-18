@@ -2,8 +2,10 @@
 """Tests for AI response parsing."""
 
 import pytest
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
-from modules.ai_generator import AIProviderError, _extract_json
+from modules.ai_generator import AIProviderError, _extract_json, generate_with_openai
 
 
 def test_extract_json_accepts_structured_response():
@@ -35,3 +37,12 @@ def test_extract_json_preserves_evidence():
 def test_extract_json_rejects_null_fields():
     with pytest.raises(AIProviderError, match="invalid email field"):
         _extract_json('{"subject":null,"email_body":"Draft","follow_up":"Later"}')
+
+
+def test_provider_errors_do_not_expose_sdk_details():
+    settings = SimpleNamespace(openai_api_key="test-key")
+    sdk = SimpleNamespace(OpenAI=Mock(side_effect=RuntimeError("sensitive detail")))
+    with patch.dict("sys.modules", {"openai": sdk}):
+        with pytest.raises(AIProviderError) as caught:
+            generate_with_openai(settings, "prompt")
+    assert "sensitive" not in str(caught.value)
