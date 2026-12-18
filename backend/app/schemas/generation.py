@@ -10,3 +10,4 @@ class GenerationRequest(BaseModel):
     provider: str = Field(default="groq", pattern=r"^(openai|mistral|groq|gemini)$")
     sender_context: str = Field(default="", max_length=10_000)
     use_brand_voice: bool = False
+    fallback_provider: str | None = Field(default=None, pattern=r"^(openai|mistral|groq|gemini)$")

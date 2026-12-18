@@ -48,6 +48,7 @@ def generate_email_endpoint(
             provider_id=request.provider,
             settings=settings.providers,
             repository=repository,
+            fallback_provider_id=request.fallback_provider,
         )
     except DependencyUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc

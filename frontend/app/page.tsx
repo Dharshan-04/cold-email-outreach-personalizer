@@ -9,6 +9,7 @@ export default function Home() {
   const [profileText, setProfileText] = useState("");
   const [senderContext, setSenderContext] = useState("");
   const [provider, setProvider] = useState("groq");
+  const [fallback, setFallback] = useState("");
   const [tone, setTone] = useState("Professional");
   const [goal, setGoal] = useState("Start a conversation");
   const [useBrand, setUseBrand] = useState(false);
@@ -32,6 +33,7 @@ export default function Home() {
             profile_text: profileText,
             sender_context: senderContext,
             provider,
+            fallback_provider: fallback && fallback !== provider ? fallback : null,
             tone,
             goal,
             use_brand_voice: useBrand,
@@ -80,6 +82,8 @@ export default function Home() {
               <label>Provider<select value={provider} onChange={(event) => setProvider(event.target.value)}><option>openai</option><option>mistral</option><option>groq</option><option>gemini</option></select></label>
               <label>Tone<select value={tone} onChange={(event) => setTone(event.target.value)}><option>Professional</option><option>Friendly</option><option>Conversational</option><option>Confident</option><option>Warm</option></select></label>
             </div>
+            <label>Fallback provider<select value={fallback} onChange={event => setFallback(event.target.value)}><option value="">Disabled</option>{["openai", "mistral", "groq", "gemini"].filter(p => p !== provider).map(p => <option key={p}>{p}</option>)}</select></label>
+            {fallback && fallback !== provider && <p>Transient failures may use {fallback} and incur its provider charges.</p>}
             <label>
               Goal
               <input value={goal} onChange={(event) => setGoal(event.target.value)} />
