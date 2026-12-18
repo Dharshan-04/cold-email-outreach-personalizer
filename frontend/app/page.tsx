@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { AuthPanel } from "./auth-panel";
 
 type GeneratedEmail = {
   subject: string;
@@ -27,7 +28,7 @@ export default function Home() {
 
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000"}/api/v1/generation/emails`,
+        "/api/workspace/generation/emails",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -42,7 +43,7 @@ export default function Home() {
       );
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.detail || "Generation failed");
+        throw new Error(data.error?.message || data.error || "Generation failed");
       }
       setResult(data);
     } catch (caught) {
@@ -53,7 +54,7 @@ export default function Home() {
   }
 
   return (
-    <main className="shell">
+    <AuthPanel><main className="shell">
       <aside className="sidebar">
         <div className="brand">COP</div>
         <nav aria-label="Primary navigation">
@@ -99,6 +100,6 @@ export default function Home() {
           </article>
         </div>
       </section>
-    </main>
+    </main></AuthPanel>
   );
 }
