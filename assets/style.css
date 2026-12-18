@@ -1,0 +1,11 @@
+/* Application styles will be added during UI implementation. */
+.block-container {
+    padding-top: 2rem;
+    max-width: 1200px;
+}
+
+[data-testid="stMetric"] {
+    border: 1px solid rgba(49, 51, 63, 0.2);
+    border-radius: 0.5rem;
+    padding: 1rem;
+}
