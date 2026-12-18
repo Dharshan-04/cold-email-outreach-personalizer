@@ -11,6 +11,7 @@ export default function Home() {
   const [provider, setProvider] = useState("groq");
   const [tone, setTone] = useState("Professional");
   const [goal, setGoal] = useState("Start a conversation");
+  const [useBrand, setUseBrand] = useState(false);
   const [result, setResult] = useState<Draft | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -33,6 +34,7 @@ export default function Home() {
             provider,
             tone,
             goal,
+            use_brand_voice: useBrand,
           }),
         },
       );
@@ -82,6 +84,7 @@ export default function Home() {
               Goal
               <input value={goal} onChange={(event) => setGoal(event.target.value)} />
             </label>
+            <label className="check"><input type="checkbox" checked={useBrand} onChange={event => setUseBrand(event.target.checked)} /> Use saved brand settings</label>
             {error && <p className="error" role="alert">{error}</p>}
             <button className="primary" disabled={loading} type="submit">{loading ? "Generating..." : "Generate outreach"}</button>
           </form>

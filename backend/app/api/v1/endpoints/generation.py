@@ -1,4 +1,5 @@
 from typing import Annotated
+import json
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -11,6 +12,8 @@ from backend.app.core.exceptions import (
 from backend.app.core.identity import AuthenticatedUser, get_current_user
 from backend.app.providers.database.connection import SupabaseDataApi
 from backend.app.repositories.email_repository import EmailRepository
+from backend.app.repositories.settings_repository import SettingsRepository
+from backend.app.api.v1.endpoints.settings import brand_from_row
 from backend.app.schemas.email import GeneratedEmail
 from backend.app.schemas.generation import GenerationRequest
 from backend.app.workflows.single_generation import generate_and_save
@@ -33,9 +36,13 @@ def generate_email_endpoint(
 ) -> GeneratedEmail:
     repository = EmailRepository(database, user.id)
     try:
+        sender_context = request.sender_context
+        if request.use_brand_voice:
+            brand = brand_from_row(SettingsRepository(database, user.id).get_brand_settings())
+            sender_context += "\nSaved brand settings: " + json.dumps(brand.model_dump())
         return generate_and_save(
             profile_text=request.profile_text,
-            sender_context=request.sender_context,
+            sender_context=sender_context,
             tone=request.tone,
             goal=request.goal,
             provider_id=request.provider,
