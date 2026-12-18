@@ -53,7 +53,7 @@ export default function Home() {
         <div className="brand">COP</div>
         <nav aria-label="Primary navigation">
           <button className="nav-item active">Generate</button>
-          <button className="nav-item" disabled>Bulk</button>
+          <a className="nav-item" href="/bulk">Bulk</a>
           <button className="nav-item" disabled>Rewrite</button>
           <button className="nav-item" disabled>Quality</button>
         </nav>
