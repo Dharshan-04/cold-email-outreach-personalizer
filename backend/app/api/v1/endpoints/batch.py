@@ -16,7 +16,7 @@ from backend.app.repositories.batch_repository import BatchRepository
 from backend.app.repositories.email_repository import EmailRepository
 from backend.app.repositories.prospect_repository import ProspectRepository
 from backend.app.schemas.batch import BatchOptions, BatchResponse, BatchRowResult
-from backend.app.utils.csv_parser import parse_batch_csv, row_to_profile
+from backend.app.utils.csv_parser import parse_batch_csv, preview_batch_csv, row_to_profile
 from backend.app.utils.exporter import emails_to_csv
 from backend.app.workflows.single_generation import generate_and_save
 from modules.ai_generator import AIProviderError
@@ -24,6 +24,17 @@ from modules.profile_parser import parse_profile
 
 
 router = APIRouter(prefix="/batches", tags=["batches"])
+
+
+@router.post("/preview")
+def preview_batch(
+    file: Annotated[UploadFile, File()],
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+) -> dict[str, object]:
+    try:
+        return preview_batch_csv(file.filename or "", file.file.read(1_000_001))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("", response_model=BatchResponse, status_code=status.HTTP_201_CREATED)
