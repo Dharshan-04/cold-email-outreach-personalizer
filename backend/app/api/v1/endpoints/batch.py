@@ -17,7 +17,7 @@ from backend.app.repositories.email_repository import EmailRepository
 from backend.app.repositories.prospect_repository import ProspectRepository
 from backend.app.schemas.batch import BatchOptions, BatchResponse, BatchRowResult
 from backend.app.utils.csv_parser import parse_batch_csv, preview_batch_csv, prospect_key, row_to_profile
-from backend.app.utils.exporter import emails_to_csv
+from backend.app.utils.exporter import emails_to_csv, failed_rows_to_csv
 from backend.app.workflows.single_generation import generate_and_save
 from modules.ai_generator import AIProviderError
 from modules.profile_parser import parse_profile
@@ -188,3 +188,16 @@ def export_batch(
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="batch-{batch_id}.csv"'},
     )
+
+
+@router.get("/{batch_id}/failures")
+def export_failures(
+    batch_id: str,
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    database: Annotated[SupabaseDataApi, Depends(get_database)],
+) -> Response:
+    batches = BatchRepository(database, user.id)
+    if batches.get_job(batch_id) is None:
+        raise HTTPException(status_code=404, detail="Batch not found.")
+    return Response(content=failed_rows_to_csv(batches.list_items(batch_id)), media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="batch-failures.csv"'})
