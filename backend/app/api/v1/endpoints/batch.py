@@ -6,21 +6,13 @@ from pydantic import ValidationError
 
 from backend.app.core.config import AppSettings, get_app_settings
 from backend.app.core.dependencies import get_database
-from backend.app.core.exceptions import (
-    DependencyUnavailableError,
-    RepositoryError,
-)
 from backend.app.core.identity import AuthenticatedUser, get_current_user
 from backend.app.providers.database.connection import SupabaseDataApi
 from backend.app.repositories.batch_repository import BatchRepository
-from backend.app.repositories.email_repository import EmailRepository
-from backend.app.repositories.prospect_repository import ProspectRepository
-from backend.app.schemas.batch import BatchOptions, BatchResponse, BatchRowResult
-from backend.app.utils.csv_parser import parse_batch_csv, preview_batch_csv, prospect_key, row_to_profile
+from backend.app.schemas.batch import BatchOptions, BatchResponse
+from backend.app.utils.csv_parser import parse_batch_csv, preview_batch_csv
 from backend.app.utils.exporter import emails_to_csv, failed_rows_to_csv
-from backend.app.workflows.single_generation import generate_and_save
-from modules.ai_generator import AIProviderError
-from modules.profile_parser import parse_profile
+from backend.app.workflows.batch_generation import run_batch
 
 
 router = APIRouter(prefix="/batches", tags=["batches"])
@@ -66,92 +58,7 @@ def process_batch(
             detail=f"{request.provider} is not configured.",
         )
 
-    batches = BatchRepository(database, user.id)
-    prospects = ProspectRepository(database, user.id)
-    emails = EmailRepository(database, user.id)
-    batch_id = batches.create_job(len(frame))
-    results: list[BatchRowResult] = []
-    successes = 0
-    seen: set[tuple[str, ...]] = set()
-
-    for row_number, (_, row) in enumerate(frame.iterrows(), start=2):
-        data = row_to_profile(row)
-        key = prospect_key(data)
-        if key in seen:
-            batches.create_item(batch_id=batch_id, row_number=row_number, status="failed", error_code="DUPLICATE_ROW")
-            results.append(BatchRowResult(row_number=row_number, status="failed", error_code="DUPLICATE_ROW"))
-            continue
-        seen.add(key)
-        try:
-            profile = parse_profile(data)
-            prospect_data = {
-                "name": profile.name or "Unknown",
-                "email": profile.email or None,
-                "job_title": profile.role or None,
-                "company": profile.company or None,
-                "industry": profile.industry or None,
-                "profile_text": profile.profile_text or profile.personal_note or None,
-            }
-            prospect = prospects.create(prospect_data)
-            draft = generate_and_save(
-                profile_text=profile.display_text(),
-                sender_context=request.sender_context,
-                tone=request.tone,
-                goal=request.goal,
-                provider_id=request.provider,
-                settings=settings.providers,
-                repository=emails,
-                prospect_id=str(prospect["id"]),
-            )
-        except ValueError:
-            batches.create_item(
-                batch_id=batch_id,
-                row_number=row_number,
-                status="failed",
-                error_code="INVALID_ROW",
-            )
-            results.append(
-                BatchRowResult(row_number=row_number, status="failed", error_code="INVALID_ROW")
-            )
-            continue
-        except AIProviderError:
-            batches.create_item(
-                batch_id=batch_id,
-                row_number=row_number,
-                status="failed",
-                error_code="PROVIDER_ERROR",
-            )
-            results.append(
-                BatchRowResult(row_number=row_number, status="failed", error_code="PROVIDER_ERROR")
-            )
-            continue
-
-        batches.create_item(
-            batch_id=batch_id,
-            row_number=row_number,
-            status="succeeded",
-            prospect_id=str(prospect["id"]),
-            email_id=draft.id,
-        )
-        results.append(
-            BatchRowResult(
-                row_number=row_number,
-                status="succeeded",
-                prospect_name=profile.name or profile.company,
-                email_id=draft.id,
-            )
-        )
-        successes += 1
-
-    failures = len(frame) - successes
-    batches.finish_job(batch_id, successes, failures)
-    return BatchResponse(
-        batch_id=batch_id,
-        total_rows=len(frame),
-        succeeded=successes,
-        failed=failures,
-        results=results,
-    )
+    return run_batch(frame, request, settings.providers, database, user.id)
 
 
 @router.get("/{batch_id}")

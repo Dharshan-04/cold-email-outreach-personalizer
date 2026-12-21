@@ -2,6 +2,10 @@
 
 An AI-assisted workspace for drafting and reviewing business outreach from supplied prospect information. It generates drafts and does not send email.
 
+## Problem statement
+
+Preparing relevant outreach for many prospects takes time and makes it easy to repeat generic messages. This workspace helps users turn supplied facts and a sender's offer into editable drafts, review the evidence and handle CSV batches while retaining successful results.
+
 ## Features
 
 - Supabase password and Google sign-in
@@ -23,7 +27,7 @@ cd frontend
 npm ci
 ```
 
-Set at least one provider API key in the root `.env`. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` there too. Apply the SQL migrations in `supabase/migrations` to your Supabase project. Enable the email provider and, if desired, Google OAuth in Supabase. Configure the site URL and allow the frontend callback URL ending in `/auth/callback`.
+Create a local root `.env` yourself with at least one provider API key, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Apply the SQL migrations in `supabase/migrations` to your Supabase project. Enable the email provider and, if desired, Google OAuth in Supabase. Configure the site URL and allow the frontend callback URL ending in `/auth/callback`.
 
 Create `frontend/.env.local` with the following public configuration and backend address.
 
@@ -56,6 +60,10 @@ npm run build
 ```
 
 GitHub Actions runs the Python tests, frontend lint and production build. Live provider and Supabase checks require your own configured test project.
+
+Run `python scripts/check_function_lengths.py` from the root and `npm run check:lengths` from `frontend` to check the 60 line function limit. Run `npm test` in `frontend` for Vitest. An optional n8n error workflow is documented in `automation/n8n/README.md`.
+
+Review actual commit timestamps with `git log --format="%h %aI %s"`. Commits retain their original dates when merged.
 
 ## Deployment
 
