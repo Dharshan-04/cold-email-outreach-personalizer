@@ -1,0 +1,28 @@
+{
+  "name": "Outreach error handling",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(({ json }) => {\n  const execution = json.execution || {};\n  const workflow = json.workflow || {};\n  return { json: { workflow_id: workflow.id || null, execution_id: execution.id || null, status: 'failed', action: 'review_execution' } };\n});"
+      },
+      "id": "safe-summary",
+      "name": "Safe failure summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0]
+    }
+  ],
+  "connections": {
+    "Error Trigger": { "main": [[{ "node": "Safe failure summary", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}
