@@ -1,30 +1,21 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { browserClient } from "@/lib/supabase-browser";
+import { useAuthStatus } from "@/lib/use-auth-status";
 
 export function AuthPanel({ children }: { children: React.ReactNode }) {
-  const [signedIn, setSignedIn] = useState(false);
-  const [ready, setReady] = useState(false);
+  const { signedIn, ready, message: sessionMessage } = useAuthStatus();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    try {
-      const client = browserClient();
-      client.auth.getSession().then(({ data }) => { setSignedIn(!!data.session); setReady(true); });
-      const { data } = client.auth.onAuthStateChange((_event, session) => { setSignedIn(!!session); setReady(true); });
-      return () => data.subscription.unsubscribe();
-    } catch {
-      queueMicrotask(() => {
-        setMessage("Configure Supabase to sign in.");
-        setReady(true);
-      });
-    }
-  }, []);
   async function authenticate(event: FormEvent, signup: boolean) {
     event.preventDefault();
+    if (signup && password.length < 8) {
+      setMessage("Use a password with at least 8 characters to create an account.");
+      return;
+    }
     setBusy(true);
     try {
       const client = browserClient();
@@ -51,8 +42,8 @@ export function AuthPanel({ children }: { children: React.ReactNode }) {
   return <main className="auth-page"><form className="panel" onSubmit={event => authenticate(event, false)}>
     <h1>Outreach workspace</h1>
     <label>Email<input type="email" required value={email} onChange={event => setEmail(event.target.value)} /></label>
-    <label>Password<input type="password" required minLength={8} value={password} onChange={event => setPassword(event.target.value)} /></label>
-    {message && <p role="status">{message}</p>}
+    <label>Password<input type="password" required autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} /></label>
+    {(message || sessionMessage) && <p role="status">{message || sessionMessage}</p>}
     <button className="primary" disabled={busy}>Sign in</button>
     <button type="button" disabled={busy} onClick={event => authenticate(event, true)}>Create account</button>
     <button type="button" disabled={busy} onClick={signInWithGoogle}>Continue with Google</button>

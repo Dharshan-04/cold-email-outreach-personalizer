@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { saveDraft, requestRevision, requestQuality, draftText, downloadDraft, type Draft, type Quality } from "@/lib/draft-actions";
+import { sendEmail } from "@/lib/send-email";
 export type { Draft } from "@/lib/draft-actions";
 
 type Props = { draft: Draft; onChange: (draft: Draft) => void; campaignId?: string };
@@ -12,6 +13,8 @@ function useDraftActions({ draft, onChange, campaignId }: Props) {
   const [busy, setBusy] = useState(false);
   const [original, setOriginal] = useState<Draft | null>(null);
   const [quality, setQuality] = useState<Quality | null>(null);
+  const [recipient, setRecipient] = useState("");
+  const [requestId, setRequestId] = useState("");
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -35,7 +38,23 @@ function useDraftActions({ draft, onChange, campaignId }: Props) {
   const copy = () => run(async () => {
     await navigator.clipboard.writeText(draftText(draft)); setStatus("Copied.");
   });
-  return { status, instruction, setInstruction, busy, original, setOriginal, quality, save, rewrite, checkQuality, copy };
+  const send = () => run(async () => {
+    const id = requestId || crypto.randomUUID();
+    setRequestId(id);
+    await sendEmail({ to: recipient, subject: draft.subject, body: draft.email_body, requestId: id });
+    setRequestId("");
+    setStatus("Email sent through n8n.");
+  });
+  function changeDraft(next: Draft) {
+    setRequestId("");
+    onChange(next);
+  }
+  function changeRecipient(value: string) {
+    setRequestId("");
+    setRecipient(value);
+  }
+  return { status, instruction, setInstruction, busy, original, setOriginal, quality, recipient,
+    changeRecipient, changeDraft, save, rewrite, checkQuality, copy, send };
 }
 
 export function DraftEditor(props: Props) {
@@ -44,15 +63,17 @@ export function DraftEditor(props: Props) {
   return <>
     <p className="provider">Model: {draft.provider_metadata.provider} / {draft.provider_metadata.model}</p>
     {draft.save_warning && <p role="alert" className="error">{draft.save_warning}</p>}
-    <label>Subject<input value={draft.subject} onChange={e => onChange({ ...draft, subject: e.target.value })} /></label>
-    <label>Email<textarea className="email" value={draft.email_body} onChange={e => onChange({ ...draft, email_body: e.target.value })} /></label>
-    <label>Follow-up<textarea value={draft.follow_up} onChange={e => onChange({ ...draft, follow_up: e.target.value })} /></label>
+    <label>Subject<input value={draft.subject} onChange={e => actions.changeDraft({ ...draft, subject: e.target.value })} /></label>
+    <label>Email<textarea className="email" value={draft.email_body} onChange={e => actions.changeDraft({ ...draft, email_body: e.target.value })} /></label>
+    <label>Follow-up<textarea value={draft.follow_up} onChange={e => actions.changeDraft({ ...draft, follow_up: e.target.value })} /></label>
+    <label>Recipient email<input type="email" required value={actions.recipient} onChange={e => actions.changeRecipient(e.target.value)} placeholder="name@company.com" /></label>
     <div className="actions">
       <button disabled={!draft.id || actions.busy} onClick={actions.save}>Save edits</button>
       <button onClick={actions.copy}>Copy</button><button onClick={() => downloadDraft(draft)}>Download</button>
+      <button className="primary" disabled={!actions.recipient || actions.busy} onClick={actions.send}>Send email</button>
     </div>
     {actions.status && <p role="status">{actions.status}</p>}
-    <label>Rewrite instruction<input value={actions.instruction} maxLength={1000} onChange={e => actions.setInstruction(e.target.value)} /></label>
+    <label>Rewrite instruction<textarea rows={3} value={actions.instruction} maxLength={1000} onChange={e => actions.setInstruction(e.target.value)} /></label>
     <button className="secondary" disabled={!draft.id || actions.busy || !!draft.save_warning} onClick={actions.rewrite}>Create revision</button>
     <button className="secondary" disabled={!draft.id || actions.busy || !!draft.save_warning} onClick={actions.checkQuality}>Check quality</button>
     <DraftDetails draft={draft} quality={actions.quality} original={actions.original} restore={() => {

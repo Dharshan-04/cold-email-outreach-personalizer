@@ -1,0 +1,63 @@
+{
+  "name": "Cold Outreach email send",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cold-outreach-email",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1d71c870-36dd-4e9a-aeeb-0c9ba4290111",
+      "name": "Authenticated send request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst payload = item.body || {};\nconst requestId = item.headers?.['idempotency-key'];\nconst validEmail = typeof payload.to === 'string' && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(payload.to);\nif (!requestId || !validEmail || typeof payload.subject !== 'string' || typeof payload.body !== 'string') {\n  throw new Error('Invalid email send request.');\n}\nreturn [{ json: { to: payload.to, subject: payload.subject, body: payload.body, request_id: requestId } }];"
+      },
+      "id": "7564057e-65e8-4880-8dd3-d84e4e492222",
+      "name": "Validate send request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "YOUR_VERIFIED_SENDER@example.com",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.body }}",
+        "options": { "appendAttribution": false }
+      },
+      "id": "074df00d-d2a9-4aa6-8ef2-0d20a3333333",
+      "name": "Send reviewed email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"sent\":true}",
+        "options": {}
+      },
+      "id": "be2e2702-a4fa-424c-9841-c80407444444",
+      "name": "Confirm send",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [940, 300]
+    }
+  ],
+  "connections": {
+    "Authenticated send request": { "main": [[{ "node": "Validate send request", "type": "main", "index": 0 }]] },
+    "Validate send request": { "main": [[{ "node": "Send reviewed email", "type": "main", "index": 0 }]] },
+    "Send reviewed email": { "main": [[{ "node": "Confirm send", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}

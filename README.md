@@ -34,21 +34,22 @@ Create `frontend/.env.local` with the following public configuration and backend
 ```text
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
-BACKEND_URL=http://localhost:8000
+BACKEND_URL=http://127.0.0.1:8000
+N8N_EMAIL_WEBHOOK_URL=
+N8N_EMAIL_WEBHOOK_SECRET=
 ```
 
-Start the backend from the repository root and the frontend from its directory in separate terminals.
+Start both development servers from the repository root with one command:
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --port 8000
-```
-
-```powershell
-cd frontend
 npm run dev
 ```
 
-Open `http://localhost:3000`. Provider selection uses the configured server keys and models. A selected provider must be configured before generation.
+This starts FastAPI at `http://localhost:8000` and Next.js at `http://localhost:3000`. Start just one service with `npm run dev:backend` or `npm run dev:frontend`. The root `package.json` coordinates both apps; the backend still uses the Python virtual environment and `requirements.txt`, and the frontend keeps its own `package.json` for Next.js dependencies.
+
+Install frontend dependencies once with `npm ci --prefix frontend`.
+
+Open `http://localhost:3000`. Provider selection uses the configured server keys and models. A selected provider must be configured before generation. Email sending is optional: import and configure `automation/n8n/send-email-workflow.json`, set its SMTP credential and sender, activate it, then set both n8n values in `frontend/.env.local`. The app sends only when the user enters a recipient and clicks **Send email**.
 
 ## Verification
 
